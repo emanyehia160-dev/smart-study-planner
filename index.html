@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظم المذاكرة الذكي | Smart Study Planner</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: var(--primary);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        header h1 { font-size: 1.8rem; margin-bottom: 5px; }
+        header p { opacity: 0.9; font-size: 0.95rem; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 650px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+            border-bottom: 2px solid #eef2ff;
+            padding-bottom: 8px;
+        }
+
+        /* Pomodoro Timer */
+        .timer-display {
+            font-size: 3rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .timer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: #e5e7eb; color: var(--text); }
+        .btn-outline:hover { background: #d1d5db; }
+
+        /* Progress */
+        .progress-container {
+            background: #e5e7eb;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .progress-bar {
+            background: var(--success);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .stats-text { text-align: center; font-weight: bold; color: #4b5563; }
+
+        /* Form */
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        input[type="text"] { flex: 2; min-width: 200px; }
+        select { flex: 1; min-width: 120px; }
+
+        /* Task List */
+        ul { list-style: none; }
+        li {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        li.completed span.task-title {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: white;
+            margin-right: 8px;
+        }
+        .badge-high { background: var(--danger); }
+        .badge-medium { background: var(--warning); }
+        .badge-low { background: var(--success); }
+
+        .actions button {
+            padding: 5px 10px;
+            font-size: 0.85rem;
+            margin-right: 5px;
+        }
+        .btn-check { background: var(--success); color: white; }
+        .btn-delete { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📚 منظم المذاكرة الذكي</h1>
+        <p>نظّم مهامك الدراسية، حدد أولوياتك، واستخدم مؤقت التركيز لإنجاز أسرع</p>
+    </header>
+
+    <div class="grid">
+        <!-- المؤقت -->
+        <div class="card">
+            <h2>⏱️ مؤقت التركيز (Pomodoro)</h2>
+            <div class="timer-display" id="timer">25:00</div>
+            <div class="timer-controls">
+                <button class="btn-primary" onclick="startTimer()">ابدأ</button>
+                <button class="btn-outline" onclick="pauseTimer()">إيقاف مؤقت</button>
+                <button class="btn-outline" onclick="resetTimer()">إعادة</button>
+            </div>
+        </div>
+
+        <!-- نسبة الإنجاز -->
+        <div class="card">
+            <h2>📊 نسبة الإنجاز اليومي</h2>
+            <p style="font-size: 0.9rem; color: #6b7280;">تابع تقدمك في إنهاء مهام المذاكرة:</p>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="stats-text" id="statsText">تم إنجاز 0 من 0 مهام (0%)</div>
+        </div>
+    </div>
+
+    <!-- إضافة مهمة -->
+    <div class="card">
+        <h2>➕ إضافة مهمة مذاكرة جديدة</h2>
+        <div class="form-group">
+            <input type="text" id="taskInput" placeholder="اكتب اسم المادة أو الدرس (مثال: مراجعة الفصل الأول)...">
+            <select id="priorityInput">
+                <option value="high">أولوية عالية 🔴</option>
+                <option value="medium" selected>أولوية متوسطة 🟡</option>
+                <option value="low">أولوية عادية 🟢</option>
+            </select>
+            <button class="btn-primary" onclick="addTask()">إضافة</button>
+        </div>
+
+        <ul id="taskList"></ul>
+    </div>
+</div>
+
+<script>
+    // --- كود المؤقت ---
+    let timeLeft = 25 * 60;
+    let timerId = null;
+
+    function updateTimerDisplay() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        document.getElementById('timer').textContent = 
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+        if (timerId !== null) return;
+        timerId = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                updateTimerDisplay();
+            } else {
+                clearInterval(timerId);
+                timerId = null;
+                alert('انتهى وقت التركيز! خذ استراحة 5 دقائق 🎉');
+            }
+        }, 1000);
+    }
+
+    function pauseTimer() {
+        clearInterval(timerId);
+        timerId = null;
+    }
+
+    function resetTimer() {
+        pauseTimer();
+        timeLeft = 25 * 60;
+        updateTimerDisplay();
+    }
+
+    // --- كود المهام ---
+    let tasks = JSON.parse(localStorage.getItem('studyTasks')) || [];
+
+    function saveAndRender() {
+        localStorage.setItem('studyTasks', JSON.stringify(tasks));
+        renderTasks();
+        updateProgress();
+    }
+
+    function addTask() {
+        const input = document.getElementById('taskInput');
+        const priority = document.getElementById('priorityInput').value;
+        const text = input.value.trim();
+
+        if (!text) {
+            alert('من فضلك اكتب اسم المهمة أولاً!');
+            return;
+        }
+
+        tasks.push({ id: Date.now(), text, priority, completed: false });
+        input.value = '';
+        saveAndRender();
+    }
+
+    function toggleTask(id) {
+        tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+        saveAndRender();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveAndRender();
+    }
+
+    function renderTasks() {
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+
+        const priorityLabels = {
+            high: { text: 'عالية', class: 'badge-high' },
+            medium: { text: 'متوسطة', class: 'badge-medium' },
+            low: { text: 'عادية', class: 'badge-low' }
+        };
+
+        tasks.forEach(task => {
+            const li = document.createElement('li');
+            if (task.completed) li.classList.add('completed');
+
+            const badge = priorityLabels[task.priority];
+
+            li.innerHTML = `
+                <div>
+                    <span class="badge ${badge.class}">${badge.text}</span>
+                    <span class="task-title">${task.text}</span>
+                </div>
+                <div class="actions">
+                    <button class="btn-check" onclick="toggleTask(${task.id})">✓</button>
+                    <button class="btn-delete" onclick="deleteTask(${task.id})">✕</button>
+                </div>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    function updateProgress() {
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        document.getElementById('progressBar').style.width = percent + '%';
+        document.getElementById('statsText').textContent = `تم إنجاز ${completed} من ${total} مهام (${percent}%)`;
+    }
+
+    // تشغيل مبدئي عند فتح الصفحة
+    renderTasks();
+    updateProgress();
+</script>
+
+</body>
+</html>
